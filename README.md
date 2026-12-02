@@ -19,6 +19,12 @@ folders, and are deployed independently. The backend API is the contract
 
 See `docs/project-plan.md` for goals, architecture, data model, and roadmap.
 
+## Quick start
+
+After the one-time setup below (`.env` files), `make dev` starts the
+database, applies pending migrations and runs the API and web together;
+run `make` to list the other shortcuts.
+
 ## Database changes
 
 The schema lives in `api/prisma/migrations`, one folder per change, applied

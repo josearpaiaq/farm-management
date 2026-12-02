@@ -9,11 +9,18 @@ Cloud Run) only needs the same image and env vars.
 browser ──HTTPS──> Caddy :443 ──> app :3000 ──> Neon (Postgres)
 ```
 
-The app image is built by GitHub Actions on every push to `main`
-(`.github/workflows/ci.yml`, after the tests pass) and pushed to GitHub
-Container Registry as `ghcr.io/josearpaiaq/farm-management`, tagged
-`latest` and `sha-<commit>`. The server only downloads it; deploying is a
-manual `docker compose pull && docker compose up -d`.
+Every push to `main` deploys itself (`.github/workflows/ci.yml`):
+
+1. Tests pass, then the image is built and pushed to GitHub Container
+   Registry as `ghcr.io/josearpaiaq/farm-management`, tagged `latest` and
+   `sha-<commit>`.
+2. Pending database migrations (`api/prisma/migrations`) are applied to Neon.
+3. Over SSH, the server runs `deploy.sh sha-<commit>`: `git pull` for
+   config changes, then switches to that image.
+
+Migrations run while the previous version is still serving for a minute,
+so make them backward compatible when you can: add first, and remove
+columns or tables the old code still reads in a later deploy.
 
 ## 1. Database (Neon)
 
@@ -35,7 +42,7 @@ manual `docker compose pull && docker compose up -d`.
 ## 2. Server (Lightsail)
 
 1. Create an instance: Linux/Unix, **OS only > Ubuntu 24.04 LTS**, the 1 GB
-   RAM plan or larger (the image is built on the server).
+   RAM plan or larger.
 2. **Networking**: create a static IP and attach it to the instance, then
    in the IPv4 firewall allow **HTTPS (443)** next to the default SSH (22)
    and HTTP (80) rules.
@@ -43,8 +50,8 @@ manual `docker compose pull && docker compose up -d`.
    `<ip-with-dashes>.sslip.io` (e.g. `3-14-15-92.sslip.io`), which resolves
    to that IP and gets a real certificate.
 4. Connect (browser SSH in the Lightsail console, or
-   `ssh -i <key>.pem ubuntu@<ip>`) and install Docker and some swap so the
-   build doesn't run out of memory:
+   `ssh -i <key>.pem ubuntu@<ip>`) and install Docker and some swap as a memory
+   safety net:
 
    ```bash
    curl -fsSL https://get.docker.com | sudo sh
@@ -77,17 +84,45 @@ manual `docker compose pull && docker compose up -d`.
 7. Open `https://<DOMAIN>`. Caddy issues the certificate on the first
    request, which can take a few seconds.
 
+## Automatic deploys
+
+One-time setup; after it, merging to `main` is the whole deploy.
+
+1. On your machine, create a key used only for deploys:
+
+   ```bash
+   ssh-keygen -t ed25519 -N '' -C github-deploy -f ~/.ssh/farm_deploy
+   ```
+
+2. On the server, allow that key to run `deploy.sh` and nothing else.
+   Append this line to `~/.ssh/authorized_keys`, with the content of
+   `~/.ssh/farm_deploy.pub` at the end:
+
+   ```
+   command="/home/ubuntu/apps/farm-management/deploy/deploy.sh",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty ssh-ed25519 AAAA... github-deploy
+   ```
+
+3. In GitHub, go to repo Settings > Environments, create `production`,
+   optionally limit it to the `main` branch, and add these secrets:
+
+   | Secret | Value |
+   | --- | --- |
+   | `DATABASE_URL` | Neon **direct** connection string (for migrations) |
+   | `SSH_HOST` | the server's static IP |
+   | `SSH_USER` | `ubuntu` |
+   | `SSH_PRIVATE_KEY` | content of `~/.ssh/farm_deploy` |
+   | `SSH_KNOWN_HOSTS` | output of `ssh-keyscan -t ed25519 <static-ip>` |
+
 ## Day to day
 
-Run these in `farm-management/deploy` on the server.
+Deploys need nothing. On the server, in `farm-management/deploy`:
 
 | Task | Command |
 | --- | --- |
-| Deploy the latest image (after CI on `main` is green) | `git pull && docker compose pull && docker compose up -d` |
-| Roll back | set `APP_TAG=sha-<commit>` in `.env`, then `docker compose up -d` |
+| Deploy by hand (e.g. CI is down) | `./deploy.sh latest` |
+| Roll back | `./deploy.sh sha-<commit>` (see the package's tags on GitHub; mind any migration that ran since) |
 | Security updates (Caddy, OS) | `docker compose pull caddy && docker compose up -d`, then `sudo apt update && sudo apt upgrade -y` |
-| Remove old images (frees disk) | `docker image prune -f` |
-| App logs (and emailed codes while Resend is off) | `docker compose logs -f app` |
+| App logs | `docker compose logs -f app` |
 | Restart | `docker compose restart app` |
 | Stop everything | `docker compose down` |
 

@@ -19,13 +19,29 @@ folders, and are deployed independently. The backend API is the contract
 
 See `docs/project-plan.md` for goals, architecture, data model, and roadmap.
 
+## Database changes
+
+The schema lives in `api/prisma/migrations`, one folder per change, applied
+in order and recorded in the `_prisma_migrations` table. Migrations are
+plain SQL written by hand (the schema uses CHECK constraints and expression
+indexes that Prisma's schema file can't express, so don't use
+`prisma migrate dev`):
+
+1. Create `api/prisma/migrations/<YYYYMMDDHHMMSS>_<name>/migration.sql`.
+2. `make migrate` applies it locally.
+3. `cd api && pnpm prisma db pull && pnpm prisma generate` updates the
+   Prisma schema and client to match.
+
+Production gets it on the next deploy.
+
 ## Quick start (API)
 
 ```bash
 cd api
 cp .env.example .env    # fill in local credentials
-docker compose up -d    # PostgreSQL 17; db/schema.sql auto-applied on first boot
+docker compose up -d    # PostgreSQL 17
 pnpm install
+pnpm db:migrate         # create or update the schema (prisma/migrations)
 pnpm seed               # seed the organization and owner user (SEED_* vars)
 pnpm start:dev          # → http://localhost:3000/api/v1/health
 ```

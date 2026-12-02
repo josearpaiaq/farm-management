@@ -16,6 +16,8 @@
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
+    "db:migrate": "prisma migrate deploy",
+    "db:status": "prisma migrate status",
     "seed": "tsx scripts/seed.ts",
     "verify-user": "tsx scripts/verify-user.ts",
     "test": "NODE_OPTIONS=--experimental-vm-modules jest",

@@ -1,5 +1,5 @@
 -- ============================================================================
--- Farm Management — authoritative PostgreSQL schema (MVP)
+-- Farm Management — initial schema (baseline of the MVP)
 -- ============================================================================
 -- Conventions (see project-plan.md):
 --   * UUID primary keys. Clients SHOULD generate UUIDv7 for offline support

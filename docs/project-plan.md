@@ -27,8 +27,9 @@ was written, so the database schema and API contract carry over unchanged.
 - NestJS (Node.js, TypeScript) — layered structure (controllers → services →
   repositories) that maps to the required separation of concerns.
 - PostgreSQL as the database.
-- Prisma as the ORM. The existing `schema.sql` can be introspected with
-  `prisma db pull` to bootstrap the Prisma schema. (Drizzle is a lighter,
+- Prisma as the ORM. The schema is built by hand-written SQL migrations
+  (`api/prisma/migrations`, applied with `prisma migrate deploy`) and
+  introspected with `prisma db pull` into the Prisma schema. (Drizzle is a lighter,
   SQL-first alternative if more control over queries is wanted later.)
 - Token authentication: short-lived JWT access tokens plus rotating refresh
   tokens (see Security for the rationale and the per-client transport).
@@ -82,7 +83,7 @@ workspaces + Turborepo) with a `shared` package. This is intentionally deferred.
 
 ## Data Model
 
-The authoritative schema is `schema.sql` (PostgreSQL DDL). Summary of entities:
+The authoritative schema is the SQL migrations in `api/prisma/migrations`. Summary of entities:
 
 - **organizations** — the tenant boundary.
 - **roles** — isolated lookup table (`id`, `name`), seeded with `owner` and
@@ -275,7 +276,7 @@ difference is negligible at this scale (perhaps a slightly larger instance).
 
 ## Artifacts
 
-- `schema.sql` — PostgreSQL DDL (authoritative data model).
+- `api/prisma/migrations` — SQL migrations (authoritative data model).
 - `openapi.yaml` — API contract (MVP scope).
 
 ## References

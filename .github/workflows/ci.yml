@@ -51,8 +51,8 @@ jobs:
           cache: pnpm
           cache-dependency-path: api/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      # Same schema the dev database gets on first boot.
-      - run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f db/schema.sql
+      # Builds the schema the same way production gets it.
+      - run: pnpm db:migrate
       - run: pnpm prisma generate
       - run: pnpm exec eslint "{src,test}/**/*.ts"
       - run: pnpm build

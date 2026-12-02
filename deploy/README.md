@@ -20,14 +20,17 @@ manual `docker compose pull && docker compose up -d`.
 1. Create a project at neon.tech and copy its connection string
    (Dashboard > Connect). It looks like
    `postgresql://user:pass@ep-xxx.neon.tech/neondb?sslmode=require`.
-2. Apply the schema from your machine (Docker provides `psql`):
+2. Use the **direct** connection string (host without `-pooler`) for
+   migrations. Create the schema from your machine:
 
    ```bash
-   docker run --rm -i postgres:17-alpine psql "<neon-url>" < api/db/schema.sql
+   cd api && DATABASE_URL='<neon-direct-url>' pnpm db:migrate
    ```
 
-There are no migrations yet: later schema changes must be applied to Neon
-by hand, the same way they're applied to the local database.
+   A database created before the migrations existed only needs to be
+   marked as up to date with the baseline once:
+   `DATABASE_URL='<neon-direct-url>' pnpm prisma migrate resolve --applied 0_init`.
+   `pnpm db:status` shows what is applied and what is pending.
 
 ## 2. Server (Lightsail)
 

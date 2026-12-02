@@ -38,7 +38,7 @@ async function main(): Promise<void> {
     await prisma.users.create({
       data: {
         organization_id: organization.id,
-        role_id: 1, // owner (seeded in db/schema.sql)
+        role_id: 1, // owner (seeded by the init migration)
         email,
         password_hash: await argon2.hash(password, { type: argon2.argon2id }),
         first_name: firstName,

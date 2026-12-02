@@ -8,9 +8,9 @@ import { ListBreedsQueryDto } from './dto/list-breeds-query.dto';
 export class BreedsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async list(organizationId: string, query: ListBreedsQueryDto) {
+  // The catalog is shared by every organization.
+  async list(query: ListBreedsQueryDto) {
     const where = {
-      organization_id: organizationId,
       deleted_at: null,
       ...(query.species && { species: query.species }),
     };
@@ -26,12 +26,11 @@ export class BreedsService {
     return { data, total, limit: query.limit, offset: query.offset };
   }
 
-  async create(organizationId: string, dto: CreateBreedDto) {
+  async create(dto: CreateBreedDto) {
     try {
       return await this.prisma.breeds.create({
         data: {
           id: dto.id,
-          organization_id: organizationId,
           species: dto.species,
           name: dto.name,
         },

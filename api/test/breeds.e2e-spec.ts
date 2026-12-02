@@ -12,8 +12,14 @@ import {
   TestAgent,
 } from './helpers';
 
+interface Breed {
+  id: string;
+  species: string;
+  name: string;
+}
+
 interface BreedList {
-  data: { id: string; species: string; name: string }[];
+  data: Breed[];
   total: number;
 }
 
@@ -21,6 +27,7 @@ describe('Breeds (e2e)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
   const organizationIds: string[] = [];
+  const createdBreedIds: string[] = [];
   let agentA: TestAgent;
   let agentB: TestAgent;
 
@@ -40,6 +47,7 @@ describe('Breeds (e2e)', () => {
   });
 
   afterAll(async () => {
+    await prisma.breeds.deleteMany({ where: { id: { in: createdBreedIds } } });
     await cleanupOrgs(prisma, organizationIds);
     await app.close();
   });
@@ -55,34 +63,44 @@ describe('Breeds (e2e)', () => {
       .expect(422);
   });
 
-  it('creates breeds, rejects duplicates per (species, name), and isolates per org', async () => {
-    await agentA
-      .post('/api/v1/breeds')
-      .send({ species: 'cattle', name: 'Brahman' })
-      .expect(201);
+  it('serves the seeded catalog, filtered by species', async () => {
+    const buffalo = await agentA
+      .get('/api/v1/breeds?species=buffalo&limit=100')
+      .expect(200);
+    const names = (buffalo.body as BreedList).data.map((breed) => breed.name);
+    expect(names).toEqual(expect.arrayContaining(['Murrah', 'Mestizo']));
+    expect(
+      (buffalo.body as BreedList).data.every((b) => b.species === 'buffalo'),
+    ).toBe(true);
+  });
 
-    // Same name, same species: conflict.
-    await agentA
+  it('shares new breeds with every organization and rejects duplicates', async () => {
+    const name = `E2E Breed ${Date.now()}`;
+    const created = await agentA
       .post('/api/v1/breeds')
-      .send({ species: 'cattle', name: 'Brahman' })
+      .send({ species: 'cattle', name: `  ${name} ` })
+      .expect(201);
+    createdBreedIds.push((created.body as Breed).id);
+    expect((created.body as Breed).name).toBe(name);
+
+    // Same name and species, in any letter case and from any organization.
+    await agentB
+      .post('/api/v1/breeds')
+      .send({ species: 'cattle', name: name.toUpperCase() })
       .expect(409);
 
     // Same name, different species: fine.
-    await agentA
+    const goat = await agentB
       .post('/api/v1/breeds')
-      .send({ species: 'goat', name: 'Brahman' })
+      .send({ species: 'goat', name })
       .expect(201);
+    createdBreedIds.push((goat.body as Breed).id);
 
-    const all = await agentA.get('/api/v1/breeds').expect(200);
-    expect((all.body as BreedList).total).toBe(2);
-
-    const cattleOnly = await agentA
-      .get('/api/v1/breeds?species=cattle')
+    const seenByB = await agentB
+      .get('/api/v1/breeds?species=cattle&limit=100')
       .expect(200);
-    expect((cattleOnly.body as BreedList).total).toBe(1);
-    expect((cattleOnly.body as BreedList).data[0].name).toBe('Brahman');
-
-    const foreign = await agentB.get('/api/v1/breeds').expect(200);
-    expect((foreign.body as BreedList).total).toBe(0);
+    expect(
+      (seenByB.body as BreedList).data.map((breed) => breed.name),
+    ).toContain(name);
   });
 });

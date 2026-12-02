@@ -247,11 +247,7 @@ export class AnimalsService {
 
     if (dto.breed_id) {
       const breed = await this.prisma.breeds.findFirst({
-        where: {
-          id: dto.breed_id,
-          organization_id: organizationId,
-          deleted_at: null,
-        },
+        where: { id: dto.breed_id, deleted_at: null },
       });
       if (!breed) {
         details.push({ field: 'breed_id', message: 'Breed not found' });

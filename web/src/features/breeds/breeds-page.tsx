@@ -11,6 +11,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
@@ -69,6 +70,7 @@ function BreedDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('breeds.newTitle')}</DialogTitle>
+          <DialogDescription>{t('breeds.newHelp')}</DialogDescription>
         </DialogHeader>
         <form onSubmit={(e) => void onSubmit(e)} className="space-y-4" noValidate>
           <div className="space-y-2">

@@ -4,6 +4,7 @@
 
 export const SPECIES_CODES = [
   'cattle',
+  'buffalo',
   'sheep',
   'goat',
   'pig',

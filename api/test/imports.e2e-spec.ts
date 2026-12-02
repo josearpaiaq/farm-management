@@ -41,7 +41,7 @@ describe('CSV import (e2e)', () => {
   const csvContent = [
     'tag;species;sex;farm;breed;birth_date;tenure;weight_kg;weight_date',
     'V-001;bovino;hembra;El Ñandú;Brahman;15/03/2022;propio;350,5;01/06/2026',
-    'V-002;cattle;male;El Ñandú;;;owned;;',
+    'V-002;Búfala;male;El Ñandú;mestizo;;owned;;',
     'V-003;dragon;female;El Ñandú;;;;;',
     ';cattle;female;El Ñandú;;;;;',
     'V-004;cattle;female;El Ñandú;;01/01/2030;;;',
@@ -70,13 +70,6 @@ describe('CSV import (e2e)', () => {
 
     await prisma.farms.create({
       data: { organization_id: organizationIds[0], name: 'El Ñandú' },
-    });
-    await prisma.breeds.create({
-      data: {
-        organization_id: organizationIds[0],
-        species: 'cattle',
-        name: 'Brahman',
-      },
     });
   });
 
@@ -157,6 +150,18 @@ describe('CSV import (e2e)', () => {
     expect(animal!.import_job_id).toBe(firstResult.job.id);
     expect(animal!.animal_identifiers[0].value).toBe('V-001');
     expect(Number(animal!.weight_records[0].weight_kg)).toBe(350.5);
+
+    // "Mestizo" exists for several species; the row's species picks it.
+    const buffalo = firstResult.results.find((row) => row.row_number === 3)!;
+    const buffaloAnimal = await prisma.animals.findUnique({
+      where: { id: buffalo.animal_id! },
+      include: { breeds: true },
+    });
+    expect(buffaloAnimal!.species).toBe('buffalo');
+    expect(buffaloAnimal!.breeds).toMatchObject({
+      species: 'buffalo',
+      name: 'Mestizo',
+    });
 
     // Re-uploading the same file never duplicates.
     const second = await upload(agentA, body, false).expect(201);

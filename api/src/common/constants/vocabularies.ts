@@ -1,8 +1,10 @@
-// Controlled vocabularies, mirroring the CHECK constraints in db/schema.sql.
+// Controlled vocabularies, mirroring the CHECK constraints in the migrations
+// (prisma/migrations).
 // Codes are stored as-is; human-readable labels live in the frontend i18n.
 
 export const SPECIES_CODES = [
   'cattle',
+  'buffalo',
   'sheep',
   'goat',
   'pig',

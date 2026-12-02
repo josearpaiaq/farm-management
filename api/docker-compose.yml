@@ -1,7 +1,7 @@
 # Local development database. Credentials come from ./.env (not committed;
-# see .env.example). The authoritative schema (db/schema.sql) is applied
-# automatically on first boot of the volume; to re-apply from scratch:
-#   docker compose down -v && docker compose up -d
+# see .env.example). The schema comes from the Prisma migrations
+# (`make migrate`); to start over from an empty database:
+#   docker compose down -v && make migrate
 services:
   db:
     image: postgres:17-alpine
@@ -14,7 +14,6 @@ services:
       - '${POSTGRES_PORT:-5432}:5432'
     volumes:
       - db-data:/var/lib/postgresql/data
-      - ./db/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
       interval: 5s

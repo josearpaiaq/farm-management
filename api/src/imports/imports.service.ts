@@ -236,7 +236,7 @@ export class ImportsService {
         select: { id: true, name: true },
       }),
       this.prisma.breeds.findMany({
-        where: { organization_id: organizationId, deleted_at: null },
+        where: { deleted_at: null },
         select: { id: true, name: true, species: true },
       }),
       this.prisma.animal_identifiers.findMany({
@@ -251,12 +251,13 @@ export class ImportsService {
     const farmsByName = new Map(
       farms.map((farm) => [farm.name.toLowerCase(), farm.id]),
     );
-    const breedsByName = new Map(
-      breeds.map((breed) => [
-        breed.name.toLowerCase(),
-        { id: breed.id, species: breed.species },
-      ]),
+    // Names repeat across species (e.g. "Mestizo"), so key by both.
+    const breedKey = (species: string, name: string) =>
+      `${species}:${name.toLowerCase()}`;
+    const breedsByKey = new Map(
+      breeds.map((breed) => [breedKey(breed.species, breed.name), breed.id]),
     );
+    const breedNames = new Set(breeds.map((breed) => breed.name.toLowerCase()));
     const existingTags = new Set(identifiers.map((row) => row.value));
 
     const seenInFile = new Map<string, number>();
@@ -290,11 +291,14 @@ export class ImportsService {
       let breedId: string | undefined;
       const breedName = (row.breed ?? '').trim();
       if (breedName) {
-        const breed = breedsByName.get(breedName.toLowerCase());
-        if (!breed) errors.push(`Unknown breed "${breedName}"`);
-        else if (species && breed.species !== species) {
-          errors.push(`Breed "${breedName}" is not a ${species} breed`);
-        } else breedId = breed?.id;
+        if (!breedNames.has(breedName.toLowerCase())) {
+          errors.push(`Unknown breed "${breedName}"`);
+        } else if (species) {
+          breedId = breedsByKey.get(breedKey(species, breedName));
+          if (!breedId) {
+            errors.push(`Breed "${breedName}" is not a ${species} breed`);
+          }
+        }
       }
 
       let birthDate: Date | undefined;

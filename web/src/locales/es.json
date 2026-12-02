@@ -78,6 +78,7 @@
   "vocab": {
     "species": {
       "cattle": "Bovino",
+      "buffalo": "Bufalino",
       "sheep": "Ovino",
       "goat": "Caprino",
       "pig": "Porcino",
@@ -212,6 +213,7 @@
   "breeds": {
     "new": "Nueva raza",
     "newTitle": "Nueva raza",
+    "newHelp": "La raza quedará disponible para todas las fincas. Revisa la lista antes de crearla; si es un cruce, usa \"Mestizo\".",
     "species": "Especie",
     "name": "Nombre",
     "allSpecies": "Todas las especies",

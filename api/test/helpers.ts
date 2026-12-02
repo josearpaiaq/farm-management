@@ -62,7 +62,6 @@ export async function cleanupOrgs(
   const inOrgs = { organization_id: { in: organizationIds } };
   await prisma.animal_identifiers.deleteMany({ where: inOrgs });
   await prisma.animals.deleteMany({ where: inOrgs });
-  await prisma.breeds.deleteMany({ where: inOrgs });
   await prisma.farms.deleteMany({ where: inOrgs });
   await prisma.users.deleteMany({ where: inOrgs }); // cascades refresh_tokens
   await prisma.organizations.deleteMany({

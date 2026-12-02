@@ -1,6 +1,6 @@
 # Tests every push and pull request. On main, also builds the production
-# image and pushes it to GitHub Container Registry. Deploying stays manual:
-# on the server, `docker compose pull && docker compose up -d` (see deploy/).
+# image, pushes it to GitHub Container Registry and deploys it: database
+# migrations first, then the server switches to the new image (see deploy/).
 name: CI
 
 on:
@@ -51,8 +51,8 @@ jobs:
           cache: pnpm
           cache-dependency-path: api/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      # Same schema the dev database gets on first boot.
-      - run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f db/schema.sql
+      # Builds the schema the same way production gets it.
+      - run: pnpm db:migrate
       - run: pnpm prisma generate
       - run: pnpm exec eslint "{src,test}/**/*.ts"
       - run: pnpm build
@@ -115,3 +115,46 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  deploy:
+    needs: image
+    runs-on: ubuntu-latest
+    # Secrets live in the "production" environment, only readable here.
+    environment: production
+    # Never two deploys at once; a newer one waits instead of cancelling.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: api/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      # Before the new image starts, so it finds the schema it expects.
+      - name: Migrate the database
+        run: pnpm db:migrate
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      # The key can only run deploy/deploy.sh on the server (forced command
+      # in authorized_keys); what is sent is just the image tag.
+      - name: Switch the server to the new image
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          echo "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          echo "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key "$SSH_USER@$SSH_HOST" "sha-${GITHUB_SHA::7}"

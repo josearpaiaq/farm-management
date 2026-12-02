@@ -90,22 +90,15 @@ describe('Animals (e2e)', () => {
         data: { organization_id: organizationIds[1], name: 'Finca B' },
       })
     ).id;
+    // Both come from the seeded catalog.
     cattleBreed = (
-      await prisma.breeds.create({
-        data: {
-          organization_id: organizationIds[0],
-          species: 'cattle',
-          name: 'Brahman',
-        },
+      await prisma.breeds.findFirstOrThrow({
+        where: { species: 'cattle', name: 'Brahman' },
       })
     ).id;
     goatBreed = (
-      await prisma.breeds.create({
-        data: {
-          organization_id: organizationIds[0],
-          species: 'goat',
-          name: 'Boer',
-        },
+      await prisma.breeds.findFirstOrThrow({
+        where: { species: 'goat', name: 'Boer' },
       })
     ).id;
   });

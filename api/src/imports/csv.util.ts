@@ -6,6 +6,12 @@ import type { Sex, Species, Tenure } from '../common/constants/vocabularies';
 export const SPECIES_SYNONYMS: Record<string, Species> = {
   cattle: 'cattle',
   bovino: 'cattle',
+  buffalo: 'buffalo',
+  bufalino: 'buffalo',
+  búfalo: 'buffalo',
+  búfala: 'buffalo',
+  bufalo: 'buffalo',
+  bufala: 'buffalo',
   sheep: 'sheep',
   ovino: 'sheep',
   oveja: 'sheep',

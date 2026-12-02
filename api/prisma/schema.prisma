@@ -89,18 +89,15 @@ model breeding_events {
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
 model breeds {
-  id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organization_id String        @db.Uuid
-  species         String
-  name            String
-  created_at      DateTime      @default(now()) @db.Timestamptz(6)
-  updated_at      DateTime      @default(now()) @db.Timestamptz(6)
-  deleted_at      DateTime?     @db.Timestamptz(6)
-  animals         animals[]
-  organizations   organizations @relation(fields: [organization_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-
-  @@unique([organization_id, species, name])
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  species    String
+  name       String
+  created_at DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at DateTime  @default(now()) @db.Timestamptz(6)
+  deleted_at DateTime? @db.Timestamptz(6)
+  animals    animals[]
 }
 
 model farms {
@@ -213,7 +210,6 @@ model organizations {
   updated_at         DateTime             @default(now()) @db.Timestamptz(6)
   animal_identifiers animal_identifiers[]
   animals            animals[]
-  breeds             breeds[]
   farms              farms[]
   import_jobs        import_jobs[]
   users              users[]
